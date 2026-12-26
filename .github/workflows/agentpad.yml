@@ -3,33 +3,23 @@ on:
   push:
     branches: ['**']
   workflow_dispatch:
-    inputs:
-      platforms:
-        description: '要构建的平台'
-        required: false
-        default: 'android'
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.50.1'
-          channel: stable
-      - name: Flutter pub get
-        run: flutter pub get || true
-      - name: Analyze
-        run: flutter analyze lib || true
-      - name: Build Android APK
-        run: flutter build apk --release || true
-      - name: Upload APK
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: agentpad-apk
-          path: build/app/outputs/flutter-apk/*.apk
-          if-no-files-found: ignore
+          ref: user-6
+          fetch-depth: 0
+      - name: Wipe all files
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -r --quiet . || true
+          git commit --allow-empty -m "chore: 清空 user-6 分支内容（用户要求，测试工作流已废弃）"
+          git push origin HEAD:user-6
+          echo "remaining files: $(git ls-tree -r --name-only HEAD | wc -l)"

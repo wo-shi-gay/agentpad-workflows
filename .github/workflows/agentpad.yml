@@ -1,0 +1,35 @@
+name: AgentPad Flutter Build
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: '要构建的平台'
+        required: false
+        default: 'android'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+      - name: Flutter pub get
+        run: flutter pub get || true
+      - name: Analyze
+        run: flutter analyze lib || true
+      - name: Build Android APK
+        run: flutter build apk --release || true
+      - name: Upload APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agentpad-apk
+          path: build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: ignore

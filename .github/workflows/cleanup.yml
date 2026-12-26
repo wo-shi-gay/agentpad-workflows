@@ -1,0 +1,27 @@
+name: Cleanup Branch Content
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  wipe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: user-6
+          fetch-depth: 0
+
+      - name: Wipe all files
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -r --quiet . || true
+          git commit --allow-empty -m "chore: 清空 user-6 分支测试内容（用户要求）"
+          git push origin HEAD:user-6
+          echo "--- 推送完成 ---"
+          git ls-tree -r --name-only HEAD | wc -l

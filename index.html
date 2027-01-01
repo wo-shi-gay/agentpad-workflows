@@ -3,66 +3,249 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>我的公开网页</title>
+<title>在线时钟</title>
 <style>
+  :root {
+    --bg1: #0f172a;
+    --bg2: #1e1b4b;
+    --accent: #a78bfa;
+    --accent2: #38bdf8;
+    --card: rgba(255,255,255,.08);
+    --border: rgba(255,255,255,.16);
+    --text: #f8fafc;
+    --muted: rgba(248,250,252,.62);
+    --hand: #f8fafc;
+    --second: #f472b6;
+  }
+  body.light {
+    --bg1: #eef2ff;
+    --bg2: #e0e7ff;
+    --accent: #6366f1;
+    --accent2: #0ea5e9;
+    --card: rgba(255,255,255,.72);
+    --border: rgba(99,102,241,.18);
+    --text: #1e293b;
+    --muted: rgba(30,41,59,.6);
+    --hand: #1e293b;
+    --second: #ec4899;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
     min-height: 100vh;
     display: grid;
     place-items: center;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: #fff;
     padding: 24px;
+    color: var(--text);
+    background: linear-gradient(135deg, var(--bg1) 0%, var(--bg2) 100%);
+    transition: background .5s, color .5s;
+    position: relative;
+    overflow: hidden;
   }
-  .card {
-    max-width: 560px;
+  .glow {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: .35;
+    pointer-events: none;
+    animation: drift 16s ease-in-out infinite alternate;
+  }
+  .glow.a { width: 380px; height: 380px; background: var(--accent); top: -120px; left: -100px; }
+  .glow.b { width: 340px; height: 340px; background: var(--accent2); bottom: -120px; right: -100px; animation-delay: -8s; }
+  @keyframes drift { to { transform: translate(60px, 50px) scale(1.15); } }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
     width: 100%;
-    background: rgba(255,255,255,.14);
-    border: 1px solid rgba(255,255,255,.28);
-    backdrop-filter: blur(12px);
-    border-radius: 24px;
-    padding: 40px 32px;
+    max-width: 620px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-radius: 30px;
+    padding: 38px 30px 30px;
     text-align: center;
-    box-shadow: 0 24px 60px rgba(0,0,0,.2);
+    box-shadow: 0 30px 70px rgba(0,0,0,.22);
   }
   .badge {
-    display: inline-block;
-    padding: 6px 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 15px;
     border-radius: 999px;
-    background: rgba(255,255,255,.22);
-    font-size: 13px;
-    margin-bottom: 20px;
+    background: rgba(167,139,250,.16);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    letter-spacing: 1.2px;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 26px;
+  }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 10px #4ade80;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 50% { opacity: .35; } }
+
+  .clock {
+    font-size: clamp(52px, 13vw, 96px);
+    font-weight: 700;
+    letter-spacing: -3px;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(120deg, var(--text) 20%, var(--accent) 65%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .ampm {
+    display: inline-block;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--accent);
+    vertical-align: middle;
+    margin-left: 8px;
+    -webkit-text-fill-color: var(--accent);
+  }
+  .date {
+    margin-top: 10px;
+    font-size: 16px;
+    color: var(--muted);
     letter-spacing: .5px;
   }
-  h1 { font-size: 32px; margin-bottom: 14px; }
-  p { font-size: 16px; line-height: 1.8; opacity: .92; }
-  .time { margin-top: 24px; font-size: 13px; opacity: .75; }
-  .btn {
-    display: inline-block;
-    margin-top: 26px;
-    padding: 12px 28px;
-    border-radius: 999px;
-    background: #fff;
-    color: #5b3fa8;
-    font-weight: 700;
-    text-decoration: none;
-    border: 0;
-    font-size: 15px;
-    cursor: pointer;
+  .zone {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--muted);
+    opacity: .75;
   }
+
+  .dial {
+    margin: 28px auto 24px;
+    width: 176px;
+    height: 176px;
+    display: block;
+  }
+  .dial .ring { fill: none; stroke: var(--border); stroke-width: 2; }
+  .dial .tick { stroke: var(--muted); stroke-width: 1.5; opacity: .55; }
+  .dial .tick.major { stroke: var(--text); stroke-width: 2.5; opacity: .9; }
+  .dial .num { fill: var(--muted); font-size: 11px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+  .dial .hand { stroke: var(--hand); stroke-linecap: round; }
+  .dial .hand.hour { stroke-width: 5; }
+  .dial .hand.minute { stroke-width: 3.5; }
+  .dial .hand.second { stroke: var(--second); stroke-width: 1.8; }
+  .dial .pin { fill: var(--second); }
+  .dial .pin-inner { fill: var(--text); }
+
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    padding: 10px 20px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,.08);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .15s, background .2s;
+  }
+  .btn:hover { background: rgba(167,139,250,.22); transform: translateY(-2px); }
+  .btn:active { transform: scale(.96); }
 </style>
 </head>
 <body>
-  <div class="card">
-    <div class="badge">🌐 公开网页 · 任何人可访问</div>
-    <h1>你好，世界！</h1>
-    <p>这是一个由 AI 帮你生成并发布的网页。<br>把下面的链接发给任何人，都能直接在浏览器里打开。</p>
-    <button class="btn" onclick="alert('页面工作正常 ✅')">点我试试</button>
-    <div class="time" id="t"></div>
+  <div class="glow a"></div>
+  <div class="glow b"></div>
+
+  <div class="wrap">
+    <div class="badge"><span class="dot"></span> LIVE CLOCK</div>
+    <div class="clock"><span id="time">00:00:00</span><span class="ampm" id="ampm"></span></div>
+    <div class="date" id="date">加载中…</div>
+    <div class="zone" id="zone"></div>
+
+    <svg class="dial" viewBox="0 0 200 200" aria-label="模拟时钟">
+      <circle class="ring" cx="100" cy="100" r="92"></circle>
+      <g id="ticks"></g>
+      <g id="nums"></g>
+      <line class="hand hour"   id="hour"   x1="100" y1="100" x2="100" y2="58"></line>
+      <line class="hand minute" id="minute" x1="100" y1="100" x2="100" y2="34"></line>
+      <line class="hand second" id="second" x1="100" y1="118" x2="100" y2="28"></line>
+      <circle class="pin" cx="100" cy="100" r="5"></circle>
+      <circle class="pin-inner" cx="100" cy="100" r="2"></circle>
+    </svg>
+
+    <div class="controls">
+      <button class="btn" id="toggle24">切换 12 / 24 小时</button>
+      <button class="btn" id="toggleTheme">切换明暗主题</button>
+    </div>
   </div>
-  <script>
-    document.getElementById('t').textContent = '加载时间：' + new Date().toLocaleString('zh-CN');
-  </script>
+
+<script>
+(function () {
+  var use24 = true;
+  var $ = function (id) { return document.getElementById(id); };
+
+  // 生成刻度与数字
+  var ticks = $('ticks'), nums = $('nums');
+  for (var i = 0; i < 60; i++) {
+    var a = i * Math.PI / 30 - Math.PI / 2;
+    var major = i % 5 === 0;
+    var r1 = major ? 78 : 84, r2 = 90;
+    var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', (100 + r1 * Math.cos(a)).toFixed(2));
+    line.setAttribute('y1', (100 + r1 * Math.sin(a)).toFixed(2));
+    line.setAttribute('x2', (100 + r2 * Math.cos(a)).toFixed(2));
+    line.setAttribute('y2', (100 + r2 * Math.sin(a)).toFixed(2));
+    line.setAttribute('class', major ? 'tick major' : 'tick');
+    ticks.appendChild(line);
+  }
+  [12, 3, 6, 9].forEach(function (n) {
+    var a = (n % 12) * Math.PI / 6 - Math.PI / 2;
+    var t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    t.setAttribute('x', (100 + 64 * Math.cos(a)).toFixed(2));
+    t.setAttribute('y', (100 + 64 * Math.sin(a)).toFixed(2));
+    t.setAttribute('class', 'num');
+    t.textContent = n;
+    nums.appendChild(t);
+  });
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function rotate(el, deg) { el.setAttribute('transform', 'rotate(' + deg.toFixed(2) + ' 100 100)'); }
+
+  function tick() {
+    var now = new Date();
+    var h = now.getHours(), m = now.getMinutes(), s = now.getSeconds(), ms = now.getMilliseconds();
+    var h12 = h % 12 || 12;
+    var displayH = use24 ? h : h12;
+
+    $('time').textContent = pad(displayH) + ':' + pad(m) + ':' + pad(s);
+    $('ampm').textContent = use24 ? '' : (h < 12 ? 'AM' : 'PM');
+
+    var week = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][now.getDay()];
+    $('date').textContent = now.getFullYear() + ' 年 ' + (now.getMonth() + 1) + ' 月 ' + now.getDate() + ' 日 · ' + week;
+    $('zone').textContent = '本机时间 · UTC' + (now.getTimezoneOffset() <= 0 ? '+' : '-') + pad(Math.abs(now.getTimezoneOffset() / 60)) + ':00';
+
+    var sec = s + ms / 1000;
+    rotate($('hour'), (h % 12) * 30 + m * 0.5 + s * (0.5 / 60));
+    rotate($('minute'), m * 6 + sec * 0.1);
+    rotate($('second'), sec * 6);
+    requestAnimationFrame(tick);
+  }
+
+  $('toggle24').addEventListener('click', function () { use24 = !use24; });
+  $('toggleTheme').addEventListener('click', function () { document.body.classList.toggle('light'); });
+
+  tick();
+})();
+</script>
 </body>
 </html>

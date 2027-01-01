@@ -10,15 +10,15 @@
     --t1:#776e65; --btn:#8f7a66;
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%}
+  html,body{margin:0;padding:0;min-height:100%}
   body{
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
     background:var(--bg); color:var(--t1);
-    display:flex; align-items:center; justify-content:center;
-    padding:16px;
+    padding:16px 16px 28px;
+    display:block;
     user-select:none; -webkit-user-select:none;
   }
-  .app{width:100%;max-width:420px}
+  .app{width:100%;max-width:420px;min-width:260px;margin:0 auto}
   .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
   .title{font-size:32px;font-weight:800;letter-spacing:-1px}
   .scores{display:flex;gap:8px}
@@ -27,37 +27,31 @@
   .box .val{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
   .hint{font-size:12px;color:#9c8f85;margin-bottom:10px;line-height:1.5}
 
-  .board-wrap{position:relative}
+  .board-wrap{position:relative;width:100%}
   .board{
     position:relative;
     background:var(--board);
     border-radius:10px;
     width:100%;
+    min-width:280px;
+    min-height:280px;
     touch-action:none;
   }
-  .cells, .tiles{
-    position:absolute;
-    inset:0;
-    padding:10px;
-    display:grid;
-    grid-template-columns:repeat(4,1fr);
-    grid-template-rows:repeat(4,1fr);
-    gap:10px;
-  }
+  .cells, .tiles{position:absolute;left:0;top:0;right:0;bottom:0;width:100%;height:100%}
+  .cells{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr)}
   .c{background:var(--cell);border-radius:6px}
-  .tiles{display:block;padding:0}
+  .tiles{display:block}
   .tile{
     position:absolute;
     display:flex;align-items:center;justify-content:center;
     border-radius:6px;font-weight:800;
-    transition:transform .11s ease-in-out;
-    will-change:transform;
+    will-change:left,top;
   }
   .tile.new{animation:pop .16s ease}
   @keyframes pop{from{transform:scale(.5)}to{transform:scale(1)}}
 
   .over{
-    position:absolute;inset:0;border-radius:10px;
+    position:absolute;left:0;top:0;right:0;bottom:0;border-radius:10px;
     background:rgba(238,228,218,.78);
     display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;
     z-index:10;
@@ -137,21 +131,29 @@
   try { best = parseInt(localStorage.getItem('2048_best') || '0', 10) || 0; } catch(e){ best = 0; }
   bestEl.textContent = best;
 
+  function pickWidth(){
+    var vw = (window.innerWidth || document.documentElement.clientWidth || screen.width || 360);
+    var w = Math.min(vw - 32, 420);
+    if (!(w > 0)) w = 320;
+    return w;
+  }
+
   function computeGeo(){
-    var w = board.clientWidth;
+    var w = (geo && geo.w) ? geo.w : pickWidth();
     var pad = Math.max(8, Math.round(w * 0.025));
     var gap = Math.max(6, Math.round(w * 0.025));
     var cs = (w - pad * 2 - gap * 3) / 4;
     geo = { w:w, pad:pad, gap:gap, cs:cs };
   }
 
-  function resizeBoard(){
+  function applyBoardSize(){
+    var w = pickWidth();
+    geo = { w:w };
     computeGeo();
+    board.style.width = geo.w + 'px';
     board.style.height = geo.w + 'px';
     cellsEl.style.padding = geo.pad + 'px';
     cellsEl.style.gap = geo.gap + 'px';
-    tilesEl.style.padding = geo.pad + 'px';
-    render();
   }
 
   function reset(){
@@ -161,7 +163,8 @@
     overEl.classList.remove('show');
     scoreEl.textContent = '0';
     addRandom(); addRandom();
-    resizeBoard();
+    applyBoardSize();
+    render();
   }
 
   function addRandom(){
@@ -173,7 +176,7 @@
   }
 
   function render(){
-    computeGeo();
+    if (!geo || !geo.cs || !(geo.cs > 0)) computeGeo();
     var old = tilesEl.querySelectorAll('.tile');
     for (var i = 0; i < old.length; i++) old[i].parentNode.removeChild(old[i]);
     for (var r = 0; r < SIZE; r++) for (var c = 0; c < SIZE; c++){
@@ -289,7 +292,7 @@
   document.getElementById('undo').addEventListener('click', restore);
 
   var rt;
-  window.addEventListener('resize', function(){ clearTimeout(rt); rt = setTimeout(resizeBoard, 100); });
+  window.addEventListener('resize', function(){ clearTimeout(rt); rt = setTimeout(function(){ applyBoardSize(); render(); }, 100); });
 
   reset();
 })();
